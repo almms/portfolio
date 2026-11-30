@@ -24,6 +24,7 @@ function optimizeImages(): Plugin {
       const swaps: [string, string][] = [];
       for (const file of files) {
         if (!/\.(png|jpe?g|gif)$/i.test(file)) continue;
+        if (/(?:^|[\\/])(?:og|icon|apple-touch-icon|favicon)[^\\/]*\.(png|jpe?g|gif)$/i.test(file)) continue;
         const webp = file.replace(/\.(png|jpe?g|gif)$/i, ".webp");
         await sharp(file).rotate().webp({ quality: 82, effort: 4 }).toFile(webp);
         await unlink(file);
