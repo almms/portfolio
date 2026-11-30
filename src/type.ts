@@ -18,8 +18,10 @@ export function wrapWords(root: HTMLElement): HTMLElement[] {
   while (walker.nextNode()) texts.push(walker.currentNode as Text);
   for (const text of texts) split(text);
 
-  for (const media of root.querySelectorAll<HTMLElement>("#ducks, figure, img.content-art, .type-media")) {
-    if (media.closest(".type-media") && !media.classList.contains("type-media")) continue;
+  for (const media of root.querySelectorAll<HTMLElement>(
+    "#ducks, figure, img.content-art, img.inline-art, pre.md-code, code.md-inline, .md-path, .md-date, .type-media",
+  )) {
+    if (media.parentElement?.closest(".type-media")) continue;
     media.classList.add("type-media");
     media.style.setProperty("--block", BLOCKS[(Math.random() * BLOCKS.length) | 0]);
   }
@@ -29,9 +31,15 @@ export function wrapWords(root: HTMLElement): HTMLElement[] {
 
 const TYPED_KEY = "alomp:typed";
 
+let pageCatchUp: ((through?: HTMLElement | null) => void) | null = null;
+
+export function revealThrough(through?: HTMLElement | null): void {
+  pageCatchUp?.(through);
+}
+
 export function playWords(
   tokens: HTMLElement[],
-  opts?: { fresh?: boolean; signal?: AbortSignal },
+  opts?: { fresh?: boolean; signal?: AbortSignal; catchScroll?: boolean },
 ): Promise<void> {
   if (!opts?.fresh && hasTyped()) {
     settle(tokens);
@@ -49,15 +57,65 @@ export function playWords(
     let cursor = 0;
     let burst = burstSize();
     let timer = 0;
+    let scrollFrame = 0;
 
     const finish = () => {
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(scrollFrame);
+      if (opts?.catchScroll !== false) {
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+        if (pageCatchUp === catchUp) pageCatchUp = null;
+      }
       resolve();
     };
     opts?.signal?.addEventListener("abort", finish, { once: true });
 
+    const catchUp = (through?: HTMLElement | null) => {
+      if (through) {
+        for (const index of [...pending]) {
+          const token = tokens[index];
+          if (!token) continue;
+          const inOrBefore =
+            through.contains(token) ||
+            !!(token.compareDocumentPosition(through) & Node.DOCUMENT_POSITION_FOLLOWING);
+          if (!inOrBefore) continue;
+          pending.delete(index);
+          snap(token, rail);
+        }
+      } else {
+        const fold = window.innerHeight - 8;
+        while (!pending.has(cursor) && cursor < tokens.length) cursor++;
+        const typerTop = tokens[cursor]?.getBoundingClientRect().top ?? 0;
+        const behind = typerTop < 0;
+        for (const index of [...pending]) {
+          const token = tokens[index];
+          if (!token) continue;
+          const top = token.getBoundingClientRect().top;
+          if (top >= 0 && !(behind && top < fold)) continue;
+          pending.delete(index);
+          snap(token, rail);
+        }
+      }
+      while (!pending.has(cursor) && cursor < tokens.length) cursor++;
+    };
+
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        catchUp();
+        if (pending.size === 0) finish();
+      });
+    };
+
     const step = () => {
       if (opts?.signal?.aborted || pending.size === 0) {
+        finish();
+        return;
+      }
+      catchUp();
+      if (pending.size === 0) {
         finish();
         return;
       }
@@ -79,6 +137,16 @@ export function playWords(
       } else wait = rand(t.gapMs[0], t.gapMs[1]);
       timer = window.setTimeout(step, wait);
     };
+
+    if (opts?.catchScroll !== false) {
+      pageCatchUp = (through) => {
+        catchUp(through);
+        if (pending.size === 0) finish();
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+      catchUp();
+    }
 
     timer = window.setTimeout(step, rand(t.gapMs[0], t.gapMs[1]));
   });
@@ -108,6 +176,17 @@ function rememberTyped(): void {
   } catch {
     /* private mode */
   }
+}
+
+function snap(token: HTMLElement, rail: Element | null): void {
+  const header = token.closest("header");
+  if (header) {
+    header.classList.add("is-typed");
+    rail?.classList.add("is-typed");
+  }
+  token.classList.add("is-in");
+  token.classList.remove("is-gen");
+  token.closest("a")?.classList.add("is-in");
 }
 
 function reveal(token: HTMLElement, rail: Element | null): void {

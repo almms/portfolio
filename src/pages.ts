@@ -1,6 +1,6 @@
 import { CATEGORIES } from "./categories";
 import { settings } from "./settings";
-import { playWords, wrapWords } from "./type";
+import { playWords, revealThrough, wrapWords } from "./type";
 
 type Joint = { color: string; id: string; x: number; y: number };
 
@@ -117,7 +117,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     syncNames();
     namesAbort?.abort();
     namesAbort = new AbortController();
-    void playWords(wrapWords(list), { fresh: true, signal: namesAbort.signal });
+    void playWords(wrapWords(list), { fresh: true, catchScroll: false, signal: namesAbort.signal });
     placeNames();
     requestAnimationFrame(placeNames);
     scheduleDraw();
@@ -189,6 +189,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
           block: settings.scroll.block,
         });
       }
+      revealThrough(sections[active]);
     }
     syncNames();
     placeNames();

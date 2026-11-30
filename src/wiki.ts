@@ -113,13 +113,16 @@ function pathChip(text: string): HTMLElement {
   const code = document.createElement("code");
   code.className = "md-inline";
   code.textContent = text;
-  if (!parsed) return code;
+  if (!parsed) {
+    code.classList.add("type-media");
+    return code;
+  }
 
   const ext = parsed.path.split(".").pop()?.toLowerCase() ?? "";
   const icon = FILE_ICON[ext];
   const href = githubUrl(parsed.path, parsed.line);
   const wrap = document.createElement(href ? "a" : "span");
-  wrap.className = href ? "link md-path" : "md-path";
+  wrap.className = href ? "link md-path type-media" : "md-path type-media";
   if (href) {
     const a = wrap as HTMLAnchorElement;
     a.href = href;
@@ -144,7 +147,7 @@ function inlineCode(text: string): HTMLElement {
 
 function codeBlock(lang: string, body: string): HTMLPreElement {
   const pre = document.createElement("pre");
-  pre.className = "md-code";
+  pre.className = "md-code type-media";
   const code = document.createElement("code");
   if (lang) {
     code.className = `language-${lang}`;
@@ -201,7 +204,7 @@ function local(
 
 function posted(stamp: string): HTMLTimeElement {
   const time = document.createElement("time");
-  time.className = "md-date";
+  time.className = "md-date type-media";
   const parsed = parseStamp(stamp);
   if (parsed) {
     time.dateTime = parsed.iso;
