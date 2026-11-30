@@ -1,0 +1,80 @@
+/** Tweak the page chrome here. Numbers are CSS pixels unless noted. */
+
+export const settings = {
+  /** Fillet at corners and bar mouths. Keep small so the tree stays sharp. */
+  curve: 6,
+
+  rail: {
+    stroke: 2,
+    opacity: 0.72,
+    startX: 16,
+    /** Horizontal space between branch columns. */
+    gap: 20,
+    /** Extra pixels the line runs into the bar so there is no gap. */
+    overlap: 3,
+    /** 0–1: stay ink until this far along the arm, then fade to color. Higher = gentler. */
+    colorAt: 0.62,
+    dim: 0.14,
+    fadeMs: 280,
+  },
+
+  bar: {
+    height: 12,
+    /** Left stem height; match rail.stroke. */
+    stem: 2,
+    flare: 28,
+    flareBend: 0.42,
+  },
+
+  dim: {
+    opacity: 0.14,
+    fadeMs: 280,
+  },
+
+  scroll: {
+    behavior: "smooth" as ScrollBehavior,
+    block: "center" as ScrollLogicalPosition,
+  },
+
+  keys: {
+    whileActive: true,
+  },
+
+  ducks: {
+    count: 18,
+    gravity: -8.2,
+    mass: 0.7,
+    restitution: 0.22,
+    friction: 0.12,
+    linearDamping: 0.24,
+    angularDamping: 0.16,
+    stiffness: 70,
+    damping: 12,
+    pixelRatio: 1.5,
+    field: {
+      radius: 0.92,
+      strength: 14,
+      lift: 4,
+      swirl: 0.55,
+    },
+    /** How chunky the ducks look. */
+    look: {
+      /** 0–1 share of vertices to drop. Higher = blockier. */
+      simplify: 0.45,
+      /** 0–1 texture size. Lower = blurrier. */
+      textureScale: 0.22,
+    },
+  },
+
+  type: {
+    burstMin: 3,
+    burstMax: 7,
+    gapMs: [6, 14] as [number, number],
+    restMs: [24, 52] as [number, number],
+    thinkMs: [70, 130] as [number, number],
+    thinkChance: 0.03,
+    skipChance: 0.18,
+    skipAhead: 4,
+    flashMs: [28, 48] as [number, number],
+  },
+};

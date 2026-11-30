@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nathan</title>
+    <style>
+      img.content-art { max-width: 100%; height: auto; }
+      .thumb { float: right; clear: right; width: 11rem; margin: 0.2em 0 0.6em 1em; }
+      .thumb-left { float: left; clear: left; margin: 0.2em 1em 0.6em 0; }
+      .thumb-center { float: none; clear: both; display: block; margin: 0.6em auto; }
+      .thumb-under { float: none; clear: both; display: block; }
+      .thumb-under.thumb-left { margin: 0.2em auto 0.6em 0; }
+      .thumb-under.thumb-center { margin: 0.6em auto; }
+      .thumb-under.thumb-right { margin: 0.2em 0 0.6em auto; }
+      .thumb img.content-art { width: 100%; display: block; }
+      .category::after { content: ""; display: table; clear: both; }
+      .link-brand { height: 1em !important; width: auto !important; }
+      .inline-art { display: inline-block !important; height: 1.1em !important; width: auto !important; max-height: 1.1em !important; }
+      .page-key { width: 16px !important; height: 16px !important; max-width: 16px !important; max-height: 16px !important; object-fit: contain; }
+      .type-word { color: transparent; }
+      .type-word.is-gen { background: var(--block); }
+      .type-word.is-in { color: inherit; background: none; }
+      .type-media:not(.is-gen):not(.is-in) { visibility: hidden; }
+      header:not(.is-typed) .category-bar { opacity: 0; }
+      a.link:not(.is-in) .link-brand, a.link:not(.is-in) .link-icon { opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <main class="group/page relative mx-auto w-full max-w-[40rem] overflow-visible pt-6 pr-5 pb-20 pl-28">
+      <section class="contact mb-5 transition-opacity duration-(--fade) group-data-[focus]/page:opacity-(--quiet)"></section>
+
+      <article class="relative overflow-visible">
+        <svg id="category-rail" class="pointer-events-none absolute top-0 -left-[6.5rem] z-0 w-[calc(100%+6.5rem)] overflow-visible" aria-hidden="true"></svg>
+      </article>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
