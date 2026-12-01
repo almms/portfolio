@@ -50,7 +50,7 @@ normal markdown still works for the boring bits:
 
 images for a category live in `public/images/<n>/`. about is `1`, ducks is `2`, … console is `8`, website is `9`. comments has no image folder. key icons are `public/icons/keys/`. the duck mesh is `public/models/ducks.glb`.
 
-comments are a json file at `data/comments.json`. `npm run dev` and `npm start` both read/write that file through `/api/comments`. one comment per ip per day. in docker, mount `/app/data` so comments survive rebuilds.
+comments are a json file. locally that's `data/comments.json`. in docker it's `/data/comments.json` — mount `/data` as persistent storage in dokploy (or compose) or a redeploy wipes them. one comment per ip per day.
 
 ## Build
 

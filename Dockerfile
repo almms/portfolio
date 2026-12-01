@@ -10,9 +10,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/data ./data
 COPY --from=build /app/server ./server
 COPY --from=build /app/shared ./shared
-VOLUME ["/app/data"]
+ENV COMMENTS_FILE=/data/comments.json
+RUN mkdir -p /data
+VOLUME ["/data"]
 EXPOSE 80 3000
 CMD ["node", "server/serve.mjs"]
