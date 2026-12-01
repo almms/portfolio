@@ -63,39 +63,25 @@ export function playWords(
       window.clearTimeout(timer);
       window.cancelAnimationFrame(scrollFrame);
       if (opts?.catchScroll !== false) {
-        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("scroll", onScroll, { capture: true });
         window.removeEventListener("resize", onScroll);
-        if (pageCatchUp === catchUp) pageCatchUp = null;
+        if (pageCatchUp) pageCatchUp = null;
       }
       resolve();
     };
     opts?.signal?.addEventListener("abort", finish, { once: true });
 
     const catchUp = (through?: HTMLElement | null) => {
-      if (through) {
-        for (const index of [...pending]) {
-          const token = tokens[index];
-          if (!token) continue;
-          const inOrBefore =
-            through.contains(token) ||
-            !!(token.compareDocumentPosition(through) & Node.DOCUMENT_POSITION_FOLLOWING);
-          if (!inOrBefore) continue;
-          pending.delete(index);
-          snap(token, rail);
-        }
-      } else {
-        const fold = window.innerHeight - 8;
-        while (!pending.has(cursor) && cursor < tokens.length) cursor++;
-        const typerTop = tokens[cursor]?.getBoundingClientRect().top ?? 0;
-        const behind = typerTop < 0;
-        for (const index of [...pending]) {
-          const token = tokens[index];
-          if (!token) continue;
-          const top = token.getBoundingClientRect().top;
-          if (top >= 0 && !(behind && top < fold)) continue;
-          pending.delete(index);
-          snap(token, rail);
-        }
+      for (const index of [...pending]) {
+        const token = tokens[index];
+        if (!token) continue;
+        const past = through
+          ? through.contains(token) ||
+            !!(token.compareDocumentPosition(through) & Node.DOCUMENT_POSITION_FOLLOWING)
+          : token.getBoundingClientRect().bottom < 8;
+        if (!past) continue;
+        pending.delete(index);
+        snap(token, rail);
       }
       while (!pending.has(cursor) && cursor < tokens.length) cursor++;
     };
@@ -122,15 +108,18 @@ export function playWords(
       while (!pending.has(cursor) && cursor < tokens.length) cursor++;
       const index = pick(pending, cursor, t.skipChance, t.skipAhead);
       pending.delete(index);
-      reveal(tokens[index], rail);
+      if (tokens[index].getBoundingClientRect().bottom < 8) snap(tokens[index], rail);
+      else reveal(tokens[index], rail);
       if (index === cursor) cursor++;
 
+      const behind = tokens[cursor]?.getBoundingClientRect().bottom < 8;
       const token = tokens[index].textContent ?? "";
       burst--;
       const punct = /[.,;:!?]$/.test(token);
       const media = tokens[index].classList.contains("type-media");
       let wait: number;
-      if (Math.random() < t.thinkChance) wait = rand(t.thinkMs[0], t.thinkMs[1]);
+      if (behind) wait = 0;
+      else if (Math.random() < t.thinkChance) wait = rand(t.thinkMs[0], t.thinkMs[1]);
       else if (media || punct || burst <= 0) {
         burst = burstSize();
         wait = rand(t.restMs[0], t.restMs[1]);
@@ -143,7 +132,7 @@ export function playWords(
         catchUp(through);
         if (pending.size === 0) finish();
       };
-      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true, capture: true });
       window.addEventListener("resize", onScroll);
       catchUp();
     }

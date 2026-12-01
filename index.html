@@ -98,13 +98,14 @@
       .thumb-under.thumb-right { margin: 0.2em 0 0.6em auto; }
       .thumb img.content-art { width: 100%; display: block; }
       .category::after { content: ""; display: table; clear: both; }
-      .link-brand { height: 1em !important; width: auto !important; }
+      .link-brand { height: 1em !important; width: 1em !important; }
       .inline-art { display: inline-block !important; height: 1.1em !important; width: auto !important; max-height: 1.1em !important; }
       .page-key { width: 16px !important; height: 16px !important; max-width: 16px !important; max-height: 16px !important; object-fit: contain; }
       .type-word { color: transparent; }
       .type-word.is-gen { background: var(--block); }
       .type-word.is-in { color: inherit; background: none; }
-      .type-media:not(.is-gen):not(.is-in) { visibility: hidden; }
+      .type-media:not(.is-gen):not(.is-in) { visibility: hidden; opacity: 0; color: transparent; background: none; }
+      .md-path:not(.is-in):not(.is-gen), pre.md-code:not(.is-in):not(.is-gen), code.md-inline.type-media:not(.is-in):not(.is-gen) { visibility: hidden; opacity: 0; }
       header:not(.is-typed) .category-bar { opacity: 0; }
       a.link:not(.is-in) .link-brand, a.link:not(.is-in) .link-icon { opacity: 0; }
     </style>

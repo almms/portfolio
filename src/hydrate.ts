@@ -40,13 +40,19 @@ function decorateLinks(root: Element): void {
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a:not(.link)")) {
     link.classList.add("link");
     if (link.querySelector("img, svg")) continue;
+    let host = "";
+    try {
+      host = new URL(link.href, "https://useshape.org").hostname.replace(/^www\./, "");
+    } catch {
+      host = "";
+    }
+    if (!host) continue;
     const label = document.createElement("span");
     while (link.firstChild) label.append(link.firstChild);
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("class", "link-icon");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML = `<path d="M7 7h10v10M7 17 17 7" fill="none" stroke="currentColor" stroke-width="2" />`;
+    const icon = document.createElement("img");
+    icon.className = "link-brand";
+    icon.src = `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host)}`;
+    icon.alt = "";
     link.append(label, icon);
   }
 }

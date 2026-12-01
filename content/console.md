@@ -6,7 +6,7 @@ it was pretty hard even in cursor. this is all from memory so i don't really rem
 
 i had some tiny linux in qemu and virtualbox so i could break it without caring, i tried actual kernel stuff for like a day and then just used tauri because i love html and ran the whole thing fullscreen. first one looked like a settings page stretched over a tv and it was fairly bad.
 
-[[/images/8/1.png|right|under|scale=3]]
+[[/images/8/1.png|right|under|scale=2]]
 
 so i just kept prompting and prompting and got this.
 

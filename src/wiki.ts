@@ -4,14 +4,6 @@ import { Art, Brand, Ducks, Wiki } from "./mdx/widgets";
 const TOKEN =
   /\[\[([^\]]+)\]\]|!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`/g;
 
-const BRANDS: [string, string][] = [
-  ["x.com", "/icons/x.svg"],
-  ["twitter.com", "/icons/x.svg"],
-  ["github.com", "/icons/github.svg"],
-  ["discord.gg", "/icons/discord.svg"],
-  ["discord.com", "/icons/discord.svg"],
-];
-
 export function render(markdown: string): DocumentFragment {
   const root = document.createDocumentFragment();
   const text = markdown.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\s+$/, "");
@@ -274,9 +266,14 @@ function flags(parts: string[]): {
   return { alt, hover, side, width, scale, under };
 }
 
-function link(href: string, label: string): HTMLAnchorElement {
+function faviconUrl(href: string): string | undefined {
   const host = hostOf(href);
-  const icon = BRANDS.find(([name]) => host === name || host.endsWith(`.${name}`))?.[1];
+  if (!host) return;
+  return `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host)}`;
+}
+
+function link(href: string, label: string): HTMLAnchorElement {
+  const icon = faviconUrl(href);
   if (icon) return Brand({ href, icon, children: label });
   const a = document.createElement("a");
   a.href = href;
