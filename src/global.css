@@ -390,7 +390,7 @@
     pointer-events: none;
     margin-top: 1px;
     -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.22) 42%, transparent);
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.151), rgb(0 0 0 / 0.22) 42%, transparent);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.151), rgba(0, 0, 0, 0.103) 42%, transparent);
   }
 
   .category-tab {
@@ -398,18 +398,19 @@
   }
 
   .category-bar-floor {
-    height: 0.48rem;
+    height: 0.78rem;
     margin-top: 0;
-    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 88%);
-    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 88%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), transparent 88%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.116), transparent 88%);
   }
 
   .key-hints-floor {
-    height: 0.42rem;
+    margin-bottom: -5px;
+    height: 0.80rem;
     width: 100%;
     margin-top: 0;
-    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 82%);
-    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 82%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), transparent 82%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.205), transparent 82%);
   }
 
   .index-pane .index-floor {
