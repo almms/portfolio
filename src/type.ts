@@ -26,6 +26,15 @@ export function wrapWords(root: HTMLElement): HTMLElement[] {
     media.style.setProperty("--block", BLOCKS[(Math.random() * BLOCKS.length) | 0]);
   }
 
+  for (const header of root.querySelectorAll("header")) {
+    if (header.querySelector(".type-word, .type-media")) continue;
+    const ping = document.createElement("span");
+    ping.className = "type-media";
+    ping.setAttribute("aria-hidden", "true");
+    ping.style.setProperty("--block", BLOCKS[(Math.random() * BLOCKS.length) | 0]);
+    header.prepend(ping);
+  }
+
   return [...root.querySelectorAll<HTMLElement>(".type-word, .type-media")];
 }
 
@@ -105,25 +114,27 @@ export function playWords(
         finish();
         return;
       }
-      while (!pending.has(cursor) && cursor < tokens.length) cursor++;
-      const index = pick(pending, cursor, t.skipChance, t.skipAhead);
-      pending.delete(index);
-      if (tokens[index].getBoundingClientRect().bottom < 8) snap(tokens[index], rail);
-      else reveal(tokens[index], rail);
-      if (index === cursor) cursor++;
-
-      const behind = tokens[cursor]?.getBoundingClientRect().bottom < 8;
-      const token = tokens[index].textContent ?? "";
-      burst--;
-      const punct = /[.,;:!?]$/.test(token);
-      const media = tokens[index].classList.contains("type-media");
-      let wait: number;
-      if (behind) wait = 0;
-      else if (Math.random() < t.thinkChance) wait = rand(t.thinkMs[0], t.thinkMs[1]);
-      else if (media || punct || burst <= 0) {
-        burst = burstSize();
-        wait = rand(t.restMs[0], t.restMs[1]);
-      } else wait = rand(t.gapMs[0], t.gapMs[1]);
+      let wait = 0;
+      const n = tokens[cursor]?.getBoundingClientRect().bottom < 8 ? 16 : t.chunk;
+      for (let i = 0; i < n && pending.size; i++) {
+        while (!pending.has(cursor) && cursor < tokens.length) cursor++;
+        const index = pick(pending, cursor, t.skipChance, t.skipAhead);
+        pending.delete(index);
+        if (tokens[index].getBoundingClientRect().bottom < 8) snap(tokens[index], rail);
+        else reveal(tokens[index], rail);
+        if (index === cursor) cursor++;
+        burst--;
+        const token = tokens[index].textContent ?? "";
+        const punct = /[.,;:!?]$/.test(token);
+        const media = tokens[index].classList.contains("type-media");
+        const behind = tokens[cursor]?.getBoundingClientRect().bottom < 8;
+        if (behind) wait = 0;
+        else if (Math.random() < t.thinkChance) wait = rand(t.thinkMs[0], t.thinkMs[1]);
+        else if (media || punct || burst <= 0) {
+          burst = burstSize();
+          wait = rand(t.restMs[0], t.restMs[1]);
+        } else wait = rand(t.gapMs[0], t.gapMs[1]);
+      }
       timer = window.setTimeout(step, wait);
     };
 
