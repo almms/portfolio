@@ -7,6 +7,7 @@ export type Category = {
 };
 
 export const CATEGORIES: Category[] = [
+  { id: "comments", name: "Comments", detail: "Leave a comment", color: "#e6c36a" },
   { id: "about", name: "About", detail: "About me", color: "#c8e87a" },
   { id: "ducks", name: "Ducks", detail: "Ducks", color: "#f47aa8" },
   { id: "shape", name: "Shape", detail: "Shape, and how it started", color: "#f0a35a" },

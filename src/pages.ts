@@ -31,7 +31,11 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       </div>
       <div class="flex min-w-0 items-center">
         <svg class="category-bar block min-w-0 flex-1 self-center overflow-visible" preserveAspectRatio="none"></svg>
-        <p class="category-name m-0 min-w-0 shrink-0 overflow-hidden pl-2 text-[11px] leading-4 font-normal tracking-wide whitespace-nowrap group-hover/cat:max-w-0 group-hover/cat:pl-0 group-hover/cat:opacity-0${nameHide}">${category.name}</p>
+        ${
+          category.id === "comments"
+            ? ""
+            : `<p class="category-name m-0 min-w-0 shrink-0 overflow-hidden pl-2 text-[11px] leading-4 font-normal tracking-wide whitespace-nowrap group-hover/cat:max-w-0 group-hover/cat:pl-0 group-hover/cat:opacity-0${nameHide}">${category.name}</p>`
+        }
       </div>
     `;
     const bar = required(header.querySelector<SVGSVGElement>(".category-bar"));
@@ -49,10 +53,20 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
   let wheelCarry = 0;
   let wheelLock = 0;
   const arrows: HTMLButtonElement[] = [];
+  const pane = document.createElement("div");
+  pane.className = "index-pane";
+  pane.hidden = true;
   const list = document.createElement("div");
   list.className = "index-names";
-  list.hidden = true;
-  root.append(list);
+  const floor = document.createElement("div");
+  floor.className = "index-floor";
+  floor.setAttribute("aria-hidden", "true");
+  const inner = document.createElement("div");
+  inner.className = "index-names index-floor-inner";
+  floor.append(inner);
+  pane.append(list, floor);
+  root.append(pane);
+  const watchFloor = new MutationObserver(paintFloor);
   for (const section of sections) {
     const header = required(section.querySelector("header"));
     const arrow = document.createElement("button");
@@ -69,13 +83,20 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     arrows.push(arrow);
   }
 
+  function paintFloor(): void {
+    inner.replaceChildren(...[...list.children].map((node) => node.cloneNode(true)));
+    if (list.dataset.focus) inner.dataset.focus = "true";
+    else inner.removeAttribute("data-focus");
+  }
+
   function syncNames(): void {
     if (active < 0) list.removeAttribute("data-focus");
     else list.dataset.focus = "true";
-    list.querySelectorAll<HTMLButtonElement>(".index-name").forEach((button, index) => {
-      if (index === active) button.dataset.on = "true";
-      else button.removeAttribute("data-on");
+    list.querySelectorAll<HTMLElement>(".index-name").forEach((row, index) => {
+      if (index === active) row.dataset.on = "true";
+      else row.removeAttribute("data-on");
     });
+    paintFloor();
   }
 
   function openNames(): void {
@@ -83,12 +104,12 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     namesOpen = true;
     page.dataset.names = "true";
     for (const arrow of arrows) arrow.setAttribute("aria-expanded", "true");
-    list.hidden = false;
+    pane.hidden = false;
     list.replaceChildren();
+    watchFloor.disconnect();
     for (const [index, category] of CATEGORIES.entries()) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "index-name";
+      const row = document.createElement("div");
+      row.className = "index-name";
       const label = document.createElement("span");
       label.textContent = category.detail;
       const title = document.createElement("span");
@@ -100,21 +121,41 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       mark.style.color = category.color;
       mark.innerHTML = `<path fill="currentColor" d="M16.5 1.2H5.2L1 6l4.2 4.8h11.3z"/>`;
       title.append(mark, label);
-      const when = sections[index]?.querySelector(".md-date")?.textContent?.trim();
-      button.append(title);
+      const when = category.id === "comments" ? "" : sections[index]?.querySelector(".md-date")?.textContent?.trim();
+      const meta = document.createElement("span");
+      meta.className = "index-meta";
       if (when) {
         const date = document.createElement("time");
         date.className = "md-date";
         date.textContent = when;
-        button.append(date);
+        meta.append(date);
       }
-      button.addEventListener("click", (event) => {
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "index-copy";
+      copy.setAttribute("aria-label", `Copy link to ${category.name}`);
+      copy.innerHTML = `<img src="/icons/keys/rss.png" alt="" class="page-key" width="14" height="14" />`;
+      copy.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void navigator.clipboard.writeText(`${location.origin}/${category.id}`).catch(() => {
+          const input = document.createElement("input");
+          input.value = `${location.origin}/${category.id}`;
+          document.body.append(input);
+          input.select();
+          document.execCommand("copy");
+          input.remove();
+        });
+      });
+      meta.append(copy);
+      row.append(title, meta);
+      row.addEventListener("click", (event) => {
         event.stopPropagation();
         setActive(index);
       });
-      list.append(button);
+      list.append(row);
     }
     syncNames();
+    watchFloor.observe(list, { subtree: true, childList: true, characterData: true });
     namesAbort?.abort();
     namesAbort = new AbortController();
     void playWords(wrapWords(list), { fresh: true, catchScroll: false, signal: namesAbort.signal });
@@ -131,9 +172,11 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     for (const arrow of arrows) arrow.setAttribute("aria-expanded", "false");
     namesAbort?.abort();
     namesAbort = null;
-    list.hidden = true;
+    watchFloor.disconnect();
+    pane.hidden = true;
     list.replaceChildren();
-    list.style.removeProperty("top");
+    inner.replaceChildren();
+    pane.style.removeProperty("top");
     scheduleDraw();
   }
 
@@ -171,7 +214,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     closeNames();
   }
 
-  function setActive(nextIndex: number, scroll = true): void {
+  function setActive(nextIndex: number, scroll = true, block: ScrollLogicalPosition = settings.scroll.block): void {
     if (nextIndex < 0 || nextIndex >= sections.length) {
       active = -1;
       page.removeAttribute("data-focus");
@@ -186,7 +229,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       if (scroll) {
         sections[active].scrollIntoView({
           behavior: settings.scroll.behavior,
-          block: settings.scroll.block,
+          block,
         });
       }
       revealThrough(sections[active]);
@@ -197,7 +240,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
   }
 
   function placeNames(): void {
-    if (!namesOpen || list.hidden) return;
+    if (!namesOpen || pane.hidden) return;
     const width = list.offsetWidth;
     if (!width) return;
     const index = active < 0 ? 0 : active;
@@ -211,14 +254,14 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       const next = mobile
         ? Math.min(window.innerHeight - list.offsetHeight - 12, Math.max(12, Math.round(mid - list.offsetHeight / 2)))
         : Math.round(mid - root.getBoundingClientRect().top - list.offsetHeight / 2);
-      const prev = parseFloat(list.style.top) || 0;
-      const first = !list.style.top;
+      const prev = parseFloat(pane.style.top) || 0;
+      const first = !pane.style.top;
       if (first || Math.abs(next - prev) > 1) {
-        if (first) list.style.transition = "none";
-        list.style.top = `${next}px`;
+        if (first) pane.style.transition = "none";
+        pane.style.top = `${next}px`;
         if (first) {
-          void list.offsetHeight;
-          list.style.transition = "";
+          void pane.offsetHeight;
+          pane.style.transition = "";
         }
       }
     }
@@ -384,6 +427,9 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     typed.observe(required(section.querySelector("header")), { attributes: true, attributeFilter: ["class"] });
   }
   draw();
+  const startId = location.pathname.replace(/^\/+|\/+$/g, "");
+  const start = CATEGORIES.findIndex((category) => category.id === startId);
+  if (start >= 0) setActive(start, true, "start");
 
   return {
     dispose() {
@@ -395,8 +441,9 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       window.clearTimeout(scrollLock);
       if (drawFrame) cancelAnimationFrame(drawFrame);
       namesAbort?.abort();
+      watchFloor.disconnect();
       for (const arrow of arrows) arrow.remove();
-      list.remove();
+      pane.remove();
       page.removeAttribute("data-names");
       page.style.removeProperty("--names-shift");
       observer.disconnect();

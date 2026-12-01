@@ -48,7 +48,9 @@ normal markdown still works for the boring bits:
 
 `[text](url)` is a link. twitter / github / discord get the little brand icon. ``code`` is inline. if it looks like a path under `shape/`, `src-tauri/`, `lib/`, `agent/` and so on, it becomes a chip with a file-type icon and a link to that file on `useshape/shape`.
 
-images for a category live in `public/images/<n>/`. `n` is the order in `categories.ts` (about is `1`, ducks is `2`, shape is `3`, … console is `8`). key icons are `public/icons/keys/`. the duck mesh is `public/models/ducks.glb`.
+images for a category live in `public/images/<n>/`. about is `1`, ducks is `2`, … console is `8`, website is `9`. comments has no image folder. key icons are `public/icons/keys/`. the duck mesh is `public/models/ducks.glb`.
+
+comments are a json file at `data/comments.json`. `npm run dev` and `npm start` both read/write that file through `/api/comments`. one comment per ip per day. in docker, mount `/app/data` so comments survive rebuilds.
 
 ## Build
 

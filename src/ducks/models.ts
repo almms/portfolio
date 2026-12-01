@@ -1,4 +1,16 @@
-import { Box3, BufferGeometry, Group, LinearFilter, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, Texture, Vector3 } from "three";
+import {
+  Box3,
+  BufferGeometry,
+  Color,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  NearestFilter,
+  Object3D,
+  SRGBColorSpace,
+  Texture,
+  Vector3,
+} from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SimplifyModifier } from "three/addons/modifiers/SimplifyModifier.js";
 import { settings } from "../settings";
@@ -44,6 +56,8 @@ export async function loadDuckTemplates(): Promise<DuckTemplate[]> {
     if (remove < 16) continue;
     try {
       const next = await simpler.modify(geometry, remove);
+      next.deleteAttribute("normal");
+      next.computeVertexNormals();
       for (const other of ducks) {
         if (other.geometry === geometry) other.geometry = next;
       }
@@ -67,17 +81,14 @@ export function paintGold(root: Object3D): void {
   root.traverse((object) => {
     const mesh = object as Mesh;
     if (!mesh.isMesh) return;
-    const source = mesh.material as MeshStandardMaterial;
-    if (!source?.isMeshStandardMaterial) return;
+    const source = mesh.material as MeshLambertMaterial;
+    if (!source?.isMeshLambertMaterial) return;
     if (/glass/i.test(mesh.name) || source.transparent || (source.opacity ?? 1) < 1) return;
     const gold = source.clone();
     gold.map = null;
     gold.color.set("#e2ac12");
-    gold.emissive.set("#7a5a10");
-    gold.emissiveIntensity = 0.28;
-    gold.metalness = 0.9;
-    gold.roughness = 0.14;
-    gold.envMapIntensity = 1.55;
+    gold.emissive.set("#6a4a08");
+    gold.emissiveIntensity = 0.22;
     gold.needsUpdate = true;
     mesh.material = gold;
   });
@@ -208,17 +219,17 @@ function soften(texture: Texture): void {
   const height = image?.height ?? 0;
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 1;
-  texture.minFilter = LinearFilter;
-  texture.magFilter = LinearFilter;
+  texture.minFilter = NearestFilter;
+  texture.magFilter = NearestFilter;
   texture.generateMipmaps = false;
   if (width > 8 && height > 8) {
     const scale = settings.ducks.look.textureScale;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(8, Math.round(width * scale));
-    canvas.height = Math.max(8, Math.round(height * scale));
+    canvas.width = Math.max(16, Math.round(width * scale));
+    canvas.height = Math.max(16, Math.round(height * scale));
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = false;
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       texture.image = canvas;
     }
@@ -230,20 +241,16 @@ function polish(mesh: Mesh): void {
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.frustumCulled = false;
-  const material = mesh.material as MeshStandardMaterial;
-  if (!material?.isMeshStandardMaterial) return;
-  const unique = material.clone();
+  const source = mesh.material as { map?: Texture; color?: Color; transparent?: boolean; opacity?: number };
+  const glass = /glass/i.test(mesh.name) || source.transparent || (source.opacity ?? 1) < 1;
+  if (source.map) soften(source.map);
+  const unique = new MeshLambertMaterial({
+    map: source.map ?? null,
+    color: source.color?.clone() ?? new Color("#f2d36b"),
+    flatShading: true,
+    transparent: glass,
+    opacity: glass ? Math.min(source.opacity ?? 0.75, 0.88) : 1,
+    depthWrite: !glass,
+  });
   mesh.material = unique;
-  unique.envMapIntensity = 1.05;
-  if (/glass/i.test(mesh.name) || unique.transparent || (unique.opacity ?? 1) < 1) {
-    unique.transparent = true;
-    unique.depthWrite = false;
-    unique.opacity = Math.min(unique.opacity ?? 0.75, 0.9);
-    unique.roughness = Math.min(unique.roughness ?? 0.18, 0.22);
-  } else {
-    unique.roughness = Math.min(unique.roughness ?? 0.45, 0.62);
-    unique.metalness = Math.max(unique.metalness ?? 0, 0.03);
-  }
-  if (unique.map) soften(unique.map);
-  unique.needsUpdate = true;
 }

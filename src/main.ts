@@ -1,10 +1,12 @@
 import "./global.css";
+import { mountComments } from "./comments/view";
 import { mountDucks } from "./ducks";
 import { hydrate } from "./hydrate";
 import { mountPages } from "./pages";
 import { playWords, wrapWords } from "./type";
 
 hydrate();
+mountComments();
 
 const article = document.querySelector<HTMLElement>("article");
 const ducksRoot = document.querySelector<HTMLElement>("#ducks");

@@ -9,7 +9,7 @@ export function wrapWords(root: HTMLElement): HTMLElement[] {
       const parent = node.parentElement;
       if (!parent) return NodeFilter.FILTER_REJECT;
       if (!node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
-      if (parent.closest("canvas, script, style, svg, pre, code, .type-word, .page-key, .md-date")) {
+      if (parent.closest("canvas, script, style, svg, pre, code, .type-word, .page-key, .md-date, .index-copy, .comments-board")) {
         return NodeFilter.FILTER_REJECT;
       }
       return NodeFilter.FILTER_ACCEPT;
@@ -21,7 +21,7 @@ export function wrapWords(root: HTMLElement): HTMLElement[] {
   for (const media of root.querySelectorAll<HTMLElement>(
     "#ducks, figure, img.content-art, img.inline-art, pre.md-code, code.md-inline, .md-path, .md-date, .type-media",
   )) {
-    if (media.parentElement?.closest(".type-media")) continue;
+    if (media.parentElement?.closest(".type-media, .comments-board")) continue;
     media.classList.add("type-media");
     media.style.setProperty("--block", BLOCKS[(Math.random() * BLOCKS.length) | 0]);
   }

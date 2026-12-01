@@ -41,16 +41,14 @@ export function Art(props: {
   if (props.under) fig.classList.add("thumb-under");
   if (props.width) fig.style.width = props.width;
   const label = props.alt.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  if (props.hover) {
-    fig.classList.add("group");
-    fig.innerHTML = `
-      <span class="relative block">
+  const body = props.hover
+    ? `<span class="relative block">
         <img class="content-art group-hover:hidden" src="${props.src}" alt="${label}" title="${label}" />
         <img class="content-art hidden group-hover:block" src="${props.hover}" alt="${label}" title="${label}" />
-      </span>`;
-  } else {
-    fig.innerHTML = `<img class="content-art" src="${props.src}" alt="${label}" title="${label}" />`;
-  }
+      </span>`
+    : `<img class="content-art" src="${props.src}" alt="${label}" title="${label}" />`;
+  if (props.hover) fig.classList.add("group");
+  fig.innerHTML = `${body}<div class="index-floor" aria-hidden="true"><div class="index-floor-inner">${body}</div></div>`;
   return fig;
 }
 

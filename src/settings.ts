@@ -32,7 +32,7 @@ export const settings = {
   },
 
   scroll: {
-    behavior: "smooth" as ScrollBehavior,
+    behavior: "auto" as ScrollBehavior,
     block: "center" as ScrollLogicalPosition,
   },
 
@@ -50,7 +50,7 @@ export const settings = {
     angularDamping: 0.16,
     stiffness: 70,
     damping: 12,
-    pixelRatio: 1.5,
+    pixelRatio: 0.48,
     field: {
       radius: 0.92,
       strength: 14,
@@ -60,9 +60,9 @@ export const settings = {
     /** How chunky the ducks look. */
     look: {
       /** 0–1 share of vertices to drop. Higher = blockier. */
-      simplify: 0.45,
+      simplify: 0.66,
       /** 0–1 texture size. Lower = blurrier. */
-      textureScale: 0.22,
+      textureScale: 0.1,
     },
   },
 

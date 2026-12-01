@@ -1,11 +1,11 @@
 import {
-  ACESFilmicToneMapping,
   AmbientLight,
   Color,
   DirectionalLight,
+  HemisphereLight,
+  LinearToneMapping,
   OrthographicCamera,
   Plane,
-  PMREMGenerator,
   Raycaster,
   Scene,
   SRGBColorSpace,
@@ -13,7 +13,6 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { settings } from "../settings";
 import { instanceDuck, loadDuckTemplates, paintGold } from "./models";
 import { applyCursorField, createWorld, makeDuck, syncDuck, type DuckBody } from "./physics";
@@ -30,24 +29,22 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   const maxDpr = settings.ducks.pixelRatio;
   const renderer = new WebGLRenderer({
     canvas: view,
-    antialias: (window.devicePixelRatio || 1) < 1.5,
+    antialias: false,
     alpha: true,
     powerPreference: "high-performance",
   });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = LinearToneMapping;
+  renderer.toneMappingExposure = 1.02;
   renderer.setClearColor(new Color("#f6f6f6"), 1);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.setPixelRatio(maxDpr);
 
   const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = env.texture;
-  scene.add(new AmbientLight("#ffffff", 0.6));
-  const key = new DirectionalLight("#fff4e2", 2.2);
+  scene.add(new HemisphereLight("#f3efe6", "#9aa7b4", 0.95));
+  scene.add(new AmbientLight("#ffffff", 0.28));
+  const key = new DirectionalLight("#fff1d6", 1.35);
   key.position.set(-2.2, 3.4, 4.2);
-  const fill = new DirectionalLight("#d5e4ff", 0.75);
+  const fill = new DirectionalLight("#c9d6ea", 0.35);
   fill.position.set(3.1, 1.2, 2.4);
   scene.add(key, fill);
 
@@ -102,7 +99,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   function resize(): void {
     const width = Math.max(view.clientWidth, 1);
     const height = Math.max(view.clientHeight, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    renderer.setPixelRatio(maxDpr);
     renderer.setSize(width, height, false);
     const pad = 1.06;
     let halfH = (fieldH / 2) * pad;
@@ -212,8 +209,6 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
       view.removeEventListener("pointermove", onMove);
       view.removeEventListener("pointerup", onUp);
       view.removeEventListener("pointerleave", onLeave);
-      env.texture.dispose();
-      pmrem.dispose();
       renderer.dispose();
     },
   };

@@ -5,13 +5,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server/serve.mjs"
   },
   "dependencies": {
+    "allprofanity": "^2.4.0",
     "cannon-es": "^0.20.0",
+    "obscenity": "^0.4.6",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/three": "^0.187.0",
     "sharp": "^0.35.6",

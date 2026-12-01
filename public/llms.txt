@@ -3,6 +3,16 @@
 > Engineer and designer creating things.
 
 - Site: https://nathan.useshape.org
+- Comments: https://nathan.useshape.org/comments
+- About: https://nathan.useshape.org/about
+- Ducks: https://nathan.useshape.org/ducks
+- Shape: https://nathan.useshape.org/shape
+- Desktop: https://nathan.useshape.org/desktop
+- Agent: https://nathan.useshape.org/agent
+- Cloud: https://nathan.useshape.org/cloud
+- Branches: https://nathan.useshape.org/branches
+- Console: https://nathan.useshape.org/console
+- Website: https://nathan.useshape.org/website
 - Shape: https://useshape.org
 - Email: hello@useshape.org
 - Twitter: https://x.com/nathcale
