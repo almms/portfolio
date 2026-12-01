@@ -206,12 +206,14 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     stepPage(dir);
   }
 
-  function onNamesPointer(event: MouseEvent): void {
-    if (!namesOpen) return;
+  function onPagePointer(event: MouseEvent): void {
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (list.contains(target) || arrows.some((arrow) => arrow.contains(target))) return;
-    closeNames();
+    if (namesOpen && !pane.contains(target) && !arrows.some((arrow) => arrow.contains(target))) closeNames();
+    if (active < 0) return;
+    if (sections[active].contains(target)) return;
+    if (pane.contains(target) || arrows.some((arrow) => arrow.contains(target))) return;
+    setActive(-1, false);
   }
 
   function setActive(nextIndex: number, scroll = true, block: ScrollLogicalPosition = settings.scroll.block): void {
@@ -227,7 +229,8 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
         else section.removeAttribute("data-active");
       }
       if (scroll) {
-        sections[active].scrollIntoView({
+        const head = sections[active].querySelector<HTMLElement>("header") ?? sections[active];
+        head.scrollIntoView({
           behavior: settings.scroll.behavior,
           block,
         });
@@ -248,18 +251,18 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     const mobile = window.matchMedia("(max-width: 44rem)").matches;
     if (section) {
       const box = section.getBoundingClientRect();
-      const head = section.querySelector("header")?.getBoundingClientRect();
-      const contentTop = head ? head.bottom : box.top;
-      const mid = (contentTop + box.bottom) / 2;
+      const head = section.querySelector("header")?.getBoundingClientRect() ?? box;
+      const mid = (head.top + head.bottom) / 2;
       const next = mobile
         ? Math.min(window.innerHeight - list.offsetHeight - 12, Math.max(12, Math.round(mid - list.offsetHeight / 2)))
         : Math.round(mid - root.getBoundingClientRect().top - list.offsetHeight / 2);
       const prev = parseFloat(pane.style.top) || 0;
       const first = !pane.style.top;
+      const jump = Math.abs(next - prev) > 96;
       if (first || Math.abs(next - prev) > 1) {
-        if (first) pane.style.transition = "none";
+        if (first || jump) pane.style.transition = "none";
         pane.style.top = `${next}px`;
-        if (first) {
+        if (first || jump) {
           void pane.offsetHeight;
           pane.style.transition = "";
         }
@@ -419,7 +422,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
   window.addEventListener("wheel", onWindowWheel, { passive: false });
   window.addEventListener("scroll", onPageScroll, { passive: true });
   window.addEventListener("resize", placeNames);
-  document.addEventListener("click", onNamesPointer);
+  document.addEventListener("click", onPagePointer);
   const observer = new ResizeObserver(scheduleDraw);
   observer.observe(root);
   const typed = new MutationObserver(scheduleDraw);
@@ -437,7 +440,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       window.removeEventListener("wheel", onWindowWheel);
       window.removeEventListener("scroll", onPageScroll);
       window.removeEventListener("resize", placeNames);
-      document.removeEventListener("click", onNamesPointer);
+      document.removeEventListener("click", onPagePointer);
       window.clearTimeout(scrollLock);
       if (drawFrame) cancelAnimationFrame(drawFrame);
       namesAbort?.abort();

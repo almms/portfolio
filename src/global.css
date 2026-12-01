@@ -366,7 +366,7 @@
     right: calc(100% + 6.5rem + 20px);
     width: max-content;
     margin: 0;
-    transition: top 320ms ease;
+    transition: top 180ms ease-out;
   }
 
   .index-names {
