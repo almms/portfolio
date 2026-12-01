@@ -22,15 +22,35 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     const header = document.createElement("header");
     header.className = "relative mb-2 min-w-0 cursor-pointer";
     header.innerHTML = `
-      <div class="key-hints pointer-events-none absolute right-0 bottom-[calc(100%+0.35rem)] z-10 flex flex-row items-center justify-end gap-2 opacity-0 transition-opacity duration-150 group-hover/cat:opacity-100${keysClass}" aria-hidden="true">
-        <span class="flex flex-row items-center gap-0.5">
-          <img src="/icons/keys/up.png" alt="" class="${key}" />
-          <img src="/icons/keys/down.png" alt="" class="${key}" />
-        </span>
-        <img src="/icons/keys/wheel.png" alt="" class="${key}" />
+      <div class="key-hints pointer-events-none absolute right-0 bottom-[calc(100%+0.35rem)] z-10 flex flex-col items-end opacity-0 transition-opacity duration-150 group-hover/cat:opacity-100${keysClass}" aria-hidden="true">
+        <div class="key-hints-row flex flex-row items-center justify-end gap-2">
+          <span class="flex flex-row items-center gap-0.5">
+            <img src="/icons/keys/up.png" alt="" class="${key}" />
+            <img src="/icons/keys/down.png" alt="" class="${key}" />
+          </span>
+          <img src="/icons/keys/wheel.png" alt="" class="${key}" />
+        </div>
+        <div class="index-floor key-hints-floor">
+          <div class="index-floor-inner">
+            <div class="key-hints-row flex flex-row items-center justify-end gap-2">
+              <span class="flex flex-row items-center gap-0.5">
+                <img src="/icons/keys/up.png" alt="" class="${key}" />
+                <img src="/icons/keys/down.png" alt="" class="${key}" />
+              </span>
+              <img src="/icons/keys/wheel.png" alt="" class="${key}" />
+            </div>
+          </div>
+        </div>
       </div>
       <div class="flex min-w-0 items-center">
-        <svg class="category-bar block min-w-0 flex-1 self-center overflow-visible" preserveAspectRatio="none"></svg>
+        <div class="category-tab min-w-0 flex-1">
+          <svg class="category-bar block min-w-0 w-full self-center overflow-visible" preserveAspectRatio="none"></svg>
+          <div class="index-floor category-bar-floor">
+            <div class="index-floor-inner">
+              <svg class="category-bar-echo block min-w-0 w-full overflow-hidden" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+        </div>
         ${
           category.id === "comments"
             ? ""
@@ -38,7 +58,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
         }
       </div>
     `;
-    const bar = required(header.querySelector<SVGSVGElement>(".category-bar"));
+    const bar = required(header.querySelector<SVGSVGElement>(".category-tab > .category-bar"));
     bar.style.height = `${settings.bar.height}px`;
     bar.style.color = category.color;
     section.prepend(header);
@@ -74,7 +94,14 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     arrow.className = "index-arrow";
     arrow.setAttribute("aria-label", "Category names");
     arrow.setAttribute("aria-expanded", "false");
-    arrow.innerHTML = `<img src="/icons/keys/up.png" alt="" class="page-key invert opacity-80" />`;
+    arrow.innerHTML = `
+      <img src="/icons/keys/up.png" alt="" class="page-key invert opacity-80" />
+      <div class="index-floor key-hints-floor" aria-hidden="true">
+        <div class="index-floor-inner">
+          <img src="/icons/keys/up.png" alt="" class="page-key invert opacity-80" />
+        </div>
+      </div>
+    `;
     arrow.addEventListener("click", (event) => {
       event.stopPropagation();
       toggleNames();
@@ -371,7 +398,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     const ink = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim() || "#1a1a1a";
 
     const joints = sections.flatMap((section, index) => {
-      const svg = required(section.querySelector<SVGSVGElement>(".category-bar"));
+      const svg = required(section.querySelector<SVGSVGElement>(".category-tab > .category-bar"));
       const rect = svg.getBoundingClientRect();
       const w = Math.max(rect.width, 1);
       svg.setAttribute("viewBox", `0 0 ${w} ${bar.height}`);
@@ -382,6 +409,18 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       }
       path.setAttribute("d", flare(w, bar.height, bar.stem, bar.flare, bar.flareBend));
       path.setAttribute("fill", CATEGORIES[index].color);
+      const echo = section.querySelector<SVGSVGElement>(".category-bar-echo");
+      if (echo) {
+        echo.setAttribute("viewBox", `0 0 ${w} ${bar.height}`);
+        echo.style.height = `${bar.height}px`;
+        let echoPath = echo.querySelector("path");
+        if (!echoPath) {
+          echoPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          echo.append(echoPath);
+        }
+        echoPath.setAttribute("d", path.getAttribute("d") ?? "");
+        echoPath.setAttribute("fill", CATEGORIES[index].color);
+      }
       return [
         {
           color: CATEGORIES[index].color,

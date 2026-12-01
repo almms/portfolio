@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { handleComments } from "./store.mjs";
+import { handleEmojis } from "./emojis.mjs";
 
 const dist = path.resolve("dist");
 const types = {
@@ -32,6 +33,10 @@ async function onRequest(req, res) {
   const url = new URL(req.url ?? "/", "http://local");
   if (url.pathname === "/api/comments" || url.pathname.startsWith("/api/comments?")) {
     await handleComments(req, res);
+    return;
+  }
+  if (url.pathname === "/api/emojis" || url.pathname.startsWith("/api/emojis?")) {
+    await handleEmojis(req, res);
     return;
   }
 

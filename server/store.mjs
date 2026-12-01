@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fingerprint, inspect } from "../shared/filter.js";
+import { pickEmojis } from "./emojis.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 const FILE = path.resolve(process.env.COMMENTS_FILE ?? "data/comments.json");
@@ -91,7 +92,8 @@ export async function handleComments(req, res) {
 
   const name = String(payload?.name ?? "");
   const body = String(payload?.body ?? "");
-  const reason = inspect(name, body);
+  const stickers = await pickEmojis(payload?.stickers);
+  const reason = inspect(name, body, { allowEmpty: stickers.length > 0 });
   if (reason) {
     send(res, 400, { error: reason });
     return;
@@ -99,7 +101,7 @@ export async function handleComments(req, res) {
 
   const who = ip(req);
   const now = Date.now();
-  const key = fingerprint(body);
+  const key = fingerprint(`${body}\n${stickers.join(",")}`);
 
   const job = queue.then(async () => {
     const db = await load();
@@ -117,6 +119,7 @@ export async function handleComments(req, res) {
       id: crypto.randomUUID().slice(0, 8),
       name: name.trim(),
       body: body.trim(),
+      stickers,
       at: new Date(now).toISOString(),
     };
     db.comments.push(item);

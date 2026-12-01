@@ -115,13 +115,18 @@ function hasLink(text) {
   );
 }
 
-export function inspect(name, body) {
+export function inspect(name, body, flags = {}) {
   const n = name.trim();
-  const b = body.trim();
+  const b = body.replaceAll("\uFFFC", "").trim();
   if (n.length < 2 || n.length > NAME_MAX) return "name";
   if (!/^[\p{L}\p{N} _.-]+$/u.test(n)) return "name";
   if (hasLink(n) || hasLink(b)) return "spam";
-  if (b.length < 2 || b.length > BODY_MAX) return "length";
+  if (b.length > BODY_MAX) return "length";
+  if (!flags.allowEmpty && b.length < 2) return "length";
+  if (!b) {
+    if (matcher.hasMatch(n) || profanity.check(n) || slangHit(n)) return "blocked";
+    return null;
+  }
   if (
     /buy now|crypto pump|free followers|make money fast|viagra|loan approved|onlyfans|send nudes|kill yourself|\bkys\b|hang yourself|you should die|i hope you die|molest|\bpedo\b|\bloli\b|child porn/i.test(
       b,

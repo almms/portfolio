@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { defineConfig, type Plugin } from "vite";
 import { CATEGORIES } from "./src/categories.ts";
 import { handleComments } from "./server/store.mjs";
+import { handleEmojis } from "./server/emojis.mjs";
 
 async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -29,6 +30,7 @@ function optimizeImages(): Plugin {
         if (!/\.(png|jpe?g|gif)$/i.test(file)) continue;
         if (/(?:^|[\\/])(?:og|icon|apple-touch-icon|favicon)[^\\/]*\.(png|jpe?g|gif)$/i.test(file)) continue;
         if (file.includes(`${path.sep}icons${path.sep}`)) continue;
+        if (file.includes(`${path.sep}emojis${path.sep}`)) continue;
         const webp = file.replace(/\.(png|jpe?g|gif)$/i, ".webp");
         await sharp(file).rotate().webp({ quality: 82, effort: 4 }).toFile(webp);
         await unlink(file);
@@ -90,6 +92,15 @@ async function writeSectionHtml(): Promise<void> {
 function commentsApi(): Plugin {
   const use = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = (req.url ?? "").split("?")[0];
+    if (path === "/api/emojis") {
+      void handleEmojis(req, res).catch(() => {
+        if (!res.headersSent) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ error: "server" }));
+        }
+      });
+      return;
+    }
     if (path !== "/api/comments") {
       next();
       return;
