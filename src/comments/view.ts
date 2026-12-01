@@ -71,6 +71,8 @@ export function mountComments(): void {
   const emojiBtn = form.querySelector<HTMLButtonElement>(".comments-emoji");
   const emojiMenu = form.querySelector<HTMLElement>(".comments-emoji-menu");
   if (!fields || !nameInput || !bodyInput || !go || !echo || !spin || !echoSpin || !label || !echoLabel || !count || !emojiBtn || !emojiMenu) return;
+  const picker = emojiBtn;
+  const menu = emojiMenu;
   const submit = go;
   const ghost = echo;
   const spinner = spin;
@@ -177,7 +179,7 @@ export function mountComments(): void {
   clip();
 
   function paintMenu(): void {
-    emojiMenu.replaceChildren();
+    menu.replaceChildren();
     for (const file of pack) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -192,26 +194,26 @@ export function mountComments(): void {
         event.preventDefault();
         insertStamp(file);
       });
-      emojiMenu.append(btn);
+      menu.append(btn);
     }
   }
 
   function closeMenu(): void {
-    emojiMenu.hidden = true;
-    emojiBtn.setAttribute("aria-expanded", "false");
+    menu.hidden = true;
+    picker.setAttribute("aria-expanded", "false");
   }
 
-  emojiBtn.addEventListener("click", (event) => {
+  picker.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    const open = emojiMenu.hidden;
-    emojiMenu.hidden = !open;
-    emojiBtn.setAttribute("aria-expanded", String(open));
+    const open = menu.hidden;
+    menu.hidden = !open;
+    picker.setAttribute("aria-expanded", String(open));
     if (open) paintMenu();
   });
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Node)) return;
-    if (emojiMenu.contains(event.target) || emojiBtn.contains(event.target)) return;
+    if (menu.contains(event.target) || picker.contains(event.target)) return;
     closeMenu();
   });
   void fetch("/api/emojis")
