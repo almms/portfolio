@@ -252,6 +252,9 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       if (scroll) scrollToSection(sections[active], block);
       revealThrough(sections[active]);
     }
+    const want = active >= 0 ? `/${CATEGORIES[active].id}` : "/";
+    const have = location.pathname.replace(/\/+$/, "") || "/";
+    if (have !== want) history.replaceState(null, "", want);
     syncNames();
     placeNames();
     scheduleDraw();
