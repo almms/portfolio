@@ -194,13 +194,34 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     setActive(Math.max(0, Math.min(sections.length - 1, active + dir)));
   }
 
+  function sectionFits(section: HTMLElement): boolean {
+    return section.getBoundingClientRect().height <= window.innerHeight - 24;
+  }
+
+  function scrollToSection(section: HTMLElement, block: ScrollLogicalPosition): void {
+    const head = section.querySelector<HTMLElement>("header") ?? section;
+    if (block === "start" || !sectionFits(section)) {
+      head.scrollIntoView({ behavior: settings.scroll.behavior, block: "start" });
+      return;
+    }
+    section.scrollIntoView({ behavior: settings.scroll.behavior, block: "center" });
+  }
+
   function onWindowWheel(event: WheelEvent): void {
     if (!namesOpen && active < 0) return;
+    const dir = (event.deltaY || event.deltaX) > 0 ? 1 : -1;
+    if (!namesOpen && active >= 0) {
+      const section = sections[active];
+      const box = section.getBoundingClientRect();
+      const long = !sectionFits(section);
+      const pastEnd = dir > 0 && box.bottom <= window.innerHeight + 2;
+      const pastStart = dir < 0 && box.top >= -2;
+      if (long && !pastEnd && !pastStart) return;
+    }
     event.preventDefault();
     if (performance.now() < wheelLock) return;
     wheelCarry += event.deltaY || event.deltaX;
     if (Math.abs(wheelCarry) < 48) return;
-    const dir = wheelCarry > 0 ? 1 : -1;
     wheelCarry = 0;
     wheelLock = performance.now() + 260;
     stepPage(dir);
@@ -228,13 +249,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
         if (index === active) section.dataset.active = "true";
         else section.removeAttribute("data-active");
       }
-      if (scroll) {
-        const head = sections[active].querySelector<HTMLElement>("header") ?? sections[active];
-        head.scrollIntoView({
-          behavior: settings.scroll.behavior,
-          block,
-        });
-      }
+      if (scroll) scrollToSection(sections[active], block);
       revealThrough(sections[active]);
     }
     syncNames();
@@ -242,20 +257,54 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     scheduleDraw();
   }
 
+  function sectionNearView(): number {
+    if (active >= 0) return active;
+    const mid = window.innerHeight / 2;
+    let best = 0;
+    let dist = Infinity;
+    for (const [index, section] of sections.entries()) {
+      const box = section.getBoundingClientRect();
+      if (box.top <= mid && box.bottom >= mid) return index;
+      const head = section.querySelector("header")?.getBoundingClientRect() ?? box;
+      const d = Math.abs((head.top + head.bottom) / 2 - mid);
+      if (d < dist) {
+        dist = d;
+        best = index;
+      }
+    }
+    return best;
+  }
+
+  function clampPaneTop(next: number, mobile: boolean): number {
+    const height = pane.offsetHeight || list.offsetHeight;
+    const pad = 12;
+    const max = window.innerHeight - height - pad;
+    if (mobile) {
+      if (max < pad) return pad;
+      return Math.round(Math.min(max, Math.max(pad, next)));
+    }
+    const articleTop = root.getBoundingClientRect().top;
+    const screen = articleTop + next;
+    if (max < pad) return Math.round(pad - articleTop);
+    return Math.round(Math.min(max, Math.max(pad, screen)) - articleTop);
+  }
+
   function placeNames(): void {
     if (!namesOpen || pane.hidden) return;
     const width = list.offsetWidth;
     if (!width) return;
-    const index = active < 0 ? 0 : active;
+    const index = sectionNearView();
     const section = sections[index];
     const mobile = window.matchMedia("(max-width: 44rem)").matches;
     if (section) {
       const box = section.getBoundingClientRect();
       const head = section.querySelector("header")?.getBoundingClientRect() ?? box;
       const mid = (head.top + head.bottom) / 2;
-      const next = mobile
-        ? Math.min(window.innerHeight - list.offsetHeight - 12, Math.max(12, Math.round(mid - list.offsetHeight / 2)))
-        : Math.round(mid - root.getBoundingClientRect().top - list.offsetHeight / 2);
+      const height = pane.offsetHeight || list.offsetHeight;
+      const raw = mobile
+        ? Math.round(mid - height / 2)
+        : Math.round(mid - root.getBoundingClientRect().top - height / 2);
+      const next = clampPaneTop(raw, mobile);
       const prev = parseFloat(pane.style.top) || 0;
       const first = !pane.style.top;
       const jump = Math.abs(next - prev) > 96;
@@ -411,6 +460,7 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
       setActive(active === index ? -1 : index);
     });
     header.addEventListener("wheel", (event) => {
+      if (active < 0 && !namesOpen) return;
       onWheel(index, event);
       event.stopPropagation();
     }, { passive: false });
