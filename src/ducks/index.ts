@@ -154,7 +154,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   }
 
   function start(): void {
-    if (running || !ducks.length) return;
+    if (running) return;
     running = true;
     last = performance.now();
     tick();
@@ -165,7 +165,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
     cancelAnimationFrame(frame);
   }
 
-  function inside(event: PointerEvent): boolean {
+  function inside(event: { clientX: number; clientY: number }): boolean {
     const rect = root.getBoundingClientRect();
     return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
   }
@@ -181,7 +181,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   function onMove(event: PointerEvent): void {
     if (!inside(event)) {
       cursor = null;
-      flame.fire(false);
+      if (!(event.buttons & 2) && !flame.armed) flame.fire(false);
       return;
     }
     const point = worldPoint(event);
@@ -216,7 +216,12 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
     if (!inside(event)) return;
     if (event.button === 2) {
       event.preventDefault();
-      root.setPointerCapture(event.pointerId);
+      event.stopPropagation();
+      try {
+        root.setPointerCapture(event.pointerId);
+      } catch {
+        /* capture can fail if the pointer already went up */
+      }
       root.style.cursor = "none";
       onMove(event);
       flame.fire(true);
@@ -235,24 +240,35 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
     if (event.button === 0) grabbed = null;
   }
 
-  function onLeave(): void {
+  function onLeave(event: PointerEvent): void {
+    if (event.buttons & 2 || flame.armed) return;
     cursor = null;
     grabbed = null;
     flame.fire(false);
   }
 
+  function onCancel(event: PointerEvent): void {
+    if (event.button === 2 || flame.armed) flame.fire(false);
+    grabbed = null;
+  }
+
   function onMenu(event: MouseEvent): void {
+    if (!inside(event) && !flame.armed) return;
     event.preventDefault();
   }
 
   root.addEventListener("pointerdown", onDown);
   root.addEventListener("pointermove", onMove, { passive: true });
   root.addEventListener("pointerup", onUp);
+  root.addEventListener("pointercancel", onCancel);
   root.addEventListener("pointerleave", onLeave);
   root.addEventListener("contextmenu", onMenu);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("contextmenu", onMenu, true);
   window.addEventListener("scroll", resize, { passive: true });
   window.addEventListener("resize", resize);
   resize();
+  start();
 
   return {
     dispose() {
@@ -261,8 +277,11 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
       root.removeEventListener("pointerdown", onDown);
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerup", onUp);
+      root.removeEventListener("pointercancel", onCancel);
       root.removeEventListener("pointerleave", onLeave);
       root.removeEventListener("contextmenu", onMenu);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("contextmenu", onMenu, true);
       window.removeEventListener("scroll", resize);
       window.removeEventListener("resize", resize);
       flame.dispose();

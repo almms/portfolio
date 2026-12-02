@@ -125,6 +125,7 @@ export function createFlamethrower(scene: Scene, ducks: DuckBody[]): Flamethrowe
       rig.add(model);
       rig.scale.setScalar(settings.ducks.flame.scale);
       ready = true;
+      if (armed) play(1);
     })
     .catch((error) => {
       console.error(error);
@@ -315,23 +316,20 @@ export function createFlamethrower(scene: Scene, ducks: DuckBody[]): Flamethrowe
     aim(next) {
       if (next) held = next;
       point = next;
-      if (!next) {
-        if (armed) play(0);
-        armed = false;
-        firing = false;
-        return;
-      }
-      if (!armed) return;
-      play(1);
+      if (armed && next) play(1);
     },
     fire(on) {
       if (on) {
         armed = true;
         if (point) last = { x: point.x, y: point.y };
         play(1);
+        firing = true;
+        burst = 0.16;
+        return;
       }
-      firing = on;
-      if (on) burst = 0.16;
+      firing = false;
+      if (armed) play(0);
+      armed = false;
     },
     update(dt) {
       clock += dt;
