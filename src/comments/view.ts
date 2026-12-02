@@ -16,6 +16,7 @@ export function mountComments(): void {
   const board = document.createElement("div");
   board.className = "comments-board";
   const form = document.createElement("form");
+  form.id = "comments-form";
   form.className = "comments-form";
   form.innerHTML = `
     <div class="comments-fields" hidden>
@@ -32,22 +33,6 @@ export function mountComments(): void {
       </div>
       <p class="comments-count"></p>
     </div>
-    <div class="comments-row">
-      <div class="comments-go-wrap">
-        <button type="submit" class="comments-go">
-          <span class="comments-go-label">add comment</span>
-          <img class="comments-spin" src="/icons/spin.png" alt="" width="14" height="14" hidden />
-        </button>
-        <div class="index-floor comments-go-floor" aria-hidden="true">
-          <div class="index-floor-inner">
-            <div class="comments-go comments-go-echo">
-              <span class="comments-go-label">add comment</span>
-              <img class="comments-spin" src="/icons/spin.png" alt="" width="14" height="14" hidden />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   `;
   const list = document.createElement("div");
   list.className = "comments-list";
@@ -61,26 +46,20 @@ export function mountComments(): void {
   const fields = form.querySelector<HTMLElement>(".comments-fields");
   const nameInput = form.querySelector<HTMLInputElement>(".comments-name");
   const bodyInput = form.querySelector<HTMLElement>(".comments-body");
-  const go = form.querySelector<HTMLButtonElement>(".comments-go");
-  const echo = form.querySelector<HTMLElement>(".comments-go-echo");
+  const go = section.querySelector<HTMLButtonElement>(".comments-invite");
   const spin = go?.querySelector<HTMLImageElement>(".comments-spin");
-  const echoSpin = echo?.querySelector<HTMLImageElement>(".comments-spin");
   const label = go?.querySelector<HTMLElement>(".comments-go-label");
-  const echoLabel = echo?.querySelector<HTMLElement>(".comments-go-label");
   const count = form.querySelector<HTMLElement>(".comments-count");
   const emojiBtn = form.querySelector<HTMLButtonElement>(".comments-emoji");
   const emojiMenu = form.querySelector<HTMLElement>(".comments-emoji-menu");
-  if (!fields || !nameInput || !bodyInput || !go || !echo || !spin || !echoSpin || !label || !echoLabel || !count || !emojiBtn || !emojiMenu) return;
+  if (!fields || !nameInput || !bodyInput || !go || !spin || !label || !count || !emojiBtn || !emojiMenu) return;
   const picker = emojiBtn;
   const menu = emojiMenu;
   const submit = go;
-  const ghost = echo;
   const spinner = spin;
   const submitLabel = label;
-  const echoSpinner = echoSpin;
-  const echoText = echoLabel;
   const tally = count;
-  const idle = "add comment";
+  const idle = "click here to comment";
   const nameField = nameInput;
   const compose = bodyInput;
   nameField.value = localStorage.getItem(NAME_KEY) ?? "";
@@ -131,9 +110,7 @@ export function mountComments(): void {
   function say(text: string | null): void {
     const next = text ?? idle;
     submitLabel.textContent = next;
-    echoText.textContent = next;
     submit.toggleAttribute("data-err", Boolean(text));
-    ghost.toggleAttribute("data-err", Boolean(text));
   }
 
   function clip(): void {
@@ -229,9 +206,7 @@ export function mountComments(): void {
     busy = on;
     submit.disabled = on;
     spinner.hidden = !on;
-    echoSpinner.hidden = !on;
     submitLabel.hidden = on;
-    echoText.hidden = on;
   }
 
   function postedToday(): boolean {

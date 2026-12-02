@@ -14,6 +14,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { settings } from "../settings";
+import { createFlamethrower } from "./flame";
 import { instanceDuck, loadDuckTemplates, paintGold } from "./models";
 import { applyCursorField, createWorld, makeDuck, syncDuck, type DuckBody } from "./physics";
 
@@ -36,7 +37,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = LinearToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.setClearColor(new Color("#f6f6f6"), 1);
+  renderer.setClearColor(new Color("#000000"), 0);
   renderer.setPixelRatio(maxDpr);
 
   const scene = new Scene();
@@ -54,6 +55,14 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
 
   const { world, duckMat } = createWorld(fieldW, fieldH);
   const ducks: DuckBody[] = [];
+  const flame = createFlamethrower(scene, ducks);
+  document.body.append(view);
+  view.style.position = "fixed";
+  view.style.inset = "0";
+  view.style.width = "100%";
+  view.style.height = "100%";
+  view.style.zIndex = "40";
+  view.style.pointerEvents = "none";
   let gold: DuckBody | null = null;
   let cursor: { x: number; y: number; vx: number; vy: number } | null = null;
   let lastCursor = { x: 0, y: 0 };
@@ -97,21 +106,30 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
     });
 
   function resize(): void {
-    const width = Math.max(view.clientWidth, 1);
-    const height = Math.max(view.clientHeight, 1);
+    const width = Math.max(window.innerWidth, 1);
+    const height = Math.max(window.innerHeight, 1);
     renderer.setPixelRatio(maxDpr);
     renderer.setSize(width, height, false);
+    const box = root.getBoundingClientRect();
+    const frameW = Math.max(box.width, 1);
+    const frameH = Math.max(box.height, 1);
     const pad = 1.06;
     let halfH = (fieldH / 2) * pad;
-    let halfW = halfH * (width / height);
+    let halfW = halfH * (frameW / frameH);
     if (halfW < (fieldW / 2) * pad) {
       halfW = (fieldW / 2) * pad;
-      halfH = halfW / (width / height);
+      halfH = halfW / (frameW / frameH);
     }
-    camera.left = -halfW;
-    camera.right = halfW;
-    camera.top = halfH;
-    camera.bottom = -halfH;
+    const ndcLeft = (box.left / width) * 2 - 1;
+    const ndcRight = (box.right / width) * 2 - 1;
+    const ndcTop = 1 - (box.top / height) * 2;
+    const ndcBottom = 1 - (box.bottom / height) * 2;
+    const spanX = ndcRight - ndcLeft || 1;
+    const spanY = ndcBottom - ndcTop || 1;
+    camera.left = -halfW + ((-1 - ndcLeft) / spanX) * 2 * halfW;
+    camera.right = -halfW + ((1 - ndcLeft) / spanX) * 2 * halfW;
+    camera.top = halfH + ((1 - ndcTop) / spanY) * -2 * halfH;
+    camera.bottom = halfH + ((-1 - ndcTop) / spanY) * -2 * halfH;
     camera.updateProjectionMatrix();
   }
 
@@ -125,9 +143,13 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
       const hx = grabbed.hull.position.x;
       const hy = grabbed.hull.position.y;
       grabbed.hull.velocity.set((cursor.x - hx) * 8, (cursor.y - hy) * 8, 0);
-    } else applyCursorField(ducks, cursor);
+    } else if (!flame.armed) applyCursorField(ducks, cursor);
     world.fixedStep(1 / 60, 1);
     for (const duck of ducks) syncDuck(duck, fieldW, fieldH, dt);
+    flame.aim(cursor);
+    flame.update(dt);
+    root.classList.toggle("is-flame", flame.armed);
+    root.style.cursor = flame.armed ? "none" : "";
     renderer.render(scene, camera);
   }
 
@@ -143,14 +165,25 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
     cancelAnimationFrame(frame);
   }
 
+  function inside(event: PointerEvent): boolean {
+    const rect = root.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+
   function worldPoint(event: PointerEvent): Vector3 | null {
     const rect = view.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return null;
     pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     return raycaster.ray.intersectPlane(plane, hitPoint) ? hitPoint : null;
   }
 
   function onMove(event: PointerEvent): void {
+    if (!inside(event)) {
+      cursor = null;
+      flame.fire(false);
+      return;
+    }
     const point = worldPoint(event);
     if (!point) {
       cursor = null;
@@ -165,6 +198,7 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
 
   const observer = new ResizeObserver(resize);
   observer.observe(root);
+
   function pickDuck(point: Vector3): DuckBody | null {
     let best: DuckBody | null = null;
     let dist = 0.48;
@@ -179,36 +213,59 @@ export function mountDucks(root: HTMLElement): { dispose: () => void } {
   }
 
   function onDown(event: PointerEvent): void {
+    if (!inside(event)) return;
+    if (event.button === 2) {
+      event.preventDefault();
+      root.setPointerCapture(event.pointerId);
+      root.style.cursor = "none";
+      onMove(event);
+      flame.fire(true);
+      return;
+    }
+    if (event.button !== 0) return;
     const point = worldPoint(event);
     if (!point) return;
-    view.setPointerCapture(event.pointerId);
+    root.setPointerCapture(event.pointerId);
     grabbed = pickDuck(point);
     onMove(event);
   }
 
-  function onUp(): void {
-    grabbed = null;
+  function onUp(event: PointerEvent): void {
+    if (event.button === 2) flame.fire(false);
+    if (event.button === 0) grabbed = null;
   }
 
   function onLeave(): void {
     cursor = null;
     grabbed = null;
+    flame.fire(false);
   }
 
-  view.addEventListener("pointerdown", onDown);
-  view.addEventListener("pointermove", onMove, { passive: true });
-  view.addEventListener("pointerup", onUp);
-  view.addEventListener("pointerleave", onLeave);
+  function onMenu(event: MouseEvent): void {
+    event.preventDefault();
+  }
+
+  root.addEventListener("pointerdown", onDown);
+  root.addEventListener("pointermove", onMove, { passive: true });
+  root.addEventListener("pointerup", onUp);
+  root.addEventListener("pointerleave", onLeave);
+  root.addEventListener("contextmenu", onMenu);
+  window.addEventListener("scroll", resize, { passive: true });
+  window.addEventListener("resize", resize);
   resize();
 
   return {
     dispose() {
       stop();
       observer.disconnect();
-      view.removeEventListener("pointerdown", onDown);
-      view.removeEventListener("pointermove", onMove);
-      view.removeEventListener("pointerup", onUp);
-      view.removeEventListener("pointerleave", onLeave);
+      root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerup", onUp);
+      root.removeEventListener("pointerleave", onLeave);
+      root.removeEventListener("contextmenu", onMenu);
+      window.removeEventListener("scroll", resize);
+      window.removeEventListener("resize", resize);
+      flame.dispose();
       renderer.dispose();
     },
   };

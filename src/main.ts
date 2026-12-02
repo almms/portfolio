@@ -6,7 +6,6 @@ import { mountPages } from "./pages";
 import { playWords, wrapWords } from "./type";
 
 hydrate();
-mountComments();
 
 const article = document.querySelector<HTMLElement>("article");
 const ducksRoot = document.querySelector<HTMLElement>("#ducks");
@@ -14,6 +13,7 @@ const contact = document.querySelector<HTMLElement>(".contact");
 if (!article || !ducksRoot || !contact) throw new Error("Missing page roots");
 
 const pages = mountPages(article);
+mountComments();
 const ducks = mountDucks(ducksRoot);
 const page = contact.closest("main") ?? document.body;
 const words = wrapWords(page);

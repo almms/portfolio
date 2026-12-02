@@ -48,7 +48,10 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
         </div>
         ${
           category.id === "comments"
-            ? ""
+            ? `<button type="submit" form="comments-form" class="comments-invite">
+                <span class="comments-go-label">click here to comment</span>
+                <img class="comments-spin" src="/icons/spin.png" alt="" width="14" height="14" hidden />
+              </button>`
             : `<p class="category-name m-0 min-w-0 shrink-0 overflow-hidden pl-2 text-[11px] leading-4 font-normal tracking-wide whitespace-nowrap group-hover/cat:max-w-0 group-hover/cat:pl-0 group-hover/cat:opacity-0${nameHide}">${category.name}</p>`
         }
       </div>
@@ -56,6 +59,9 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
     const bar = required(header.querySelector<SVGSVGElement>(".category-tab > .category-bar"));
     bar.style.height = `${settings.bar.height}px`;
     bar.style.color = category.color;
+    header.querySelector(".comments-invite")?.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
     section.prepend(header);
     return section;
   });

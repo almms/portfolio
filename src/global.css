@@ -397,6 +397,11 @@
     min-width: 0;
   }
 
+  #ducks.is-flame,
+  #ducks.is-flame * {
+    cursor: none;
+  }
+
   .key-hints-floor {
     margin-bottom: -5px;
     height: 0.80rem;
@@ -667,27 +672,28 @@
     text-align: right;
   }
 
-  .comments-row {
-    display: flex;
-    align-items: flex-start;
-  }
-
-  .comments-go-wrap {
-    display: flex;
-    flex-direction: column;
-    width: max-content;
-  }
-
-  .comments-go-floor {
-    height: 0.9rem;
-  }
-
-  .comments-go-echo {
-    font: inherit;
+  .comments-invite {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    min-width: 0;
+    flex-shrink: 0;
+    overflow: visible;
+    padding: 0 0 0 0.5rem;
+    border: 0;
+    background: none;
     color: inherit;
-    border: 1px solid var(--border);
-    background: #f0f0f0;
-    padding: 0.12rem 0.45rem;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1rem;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .comments-invite[data-err] {
+    color: #a14;
   }
 
   .comments-form button,
@@ -704,11 +710,6 @@
     min-width: 6.8rem;
     min-height: 1.5rem;
     white-space: nowrap;
-  }
-
-  .comments-go[data-err],
-  .comments-go-echo[data-err] {
-    color: #a14;
   }
 
   .comments-more {

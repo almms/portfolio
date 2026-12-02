@@ -2,4 +2,6 @@
 
 here's some cool ducks for some reason.
 
+left click for a suprise
+
 [[ducks]]
