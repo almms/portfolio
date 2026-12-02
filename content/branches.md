@@ -1,8 +1,9 @@
 [[date|2026-11-30 21:12:04]]
 
-How branches work here.
+How [branches](https://github.com/almms/portfolio/tree/main/src) work here.
 
 `cluster` takes the categories in page order and splits them with `Math.ceil(n / 2)` until every one is a leaf. `place` walks the children first, then writes the parent.
+
 
 a leaf's y is the centre of its bar, read from `getBoundingClientRect`. an internal node's y is the average of its children. x is `startX + depth * gap`, 16px and then 20px a column, so the root is the left stem and each split steps toward the bars.
 

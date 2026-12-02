@@ -9,5 +9,3 @@ First version was a full [[Visual_Studio_Code_1.35_icon.svg]] IDE, visual design
 But then i kinda realised the market was moving away from typical IDEs, especially for AI, and pivoted to what Shape is now.
 
 But you're not here for me to pitch to you. unless you are...
-
-You can read the technical overview below.

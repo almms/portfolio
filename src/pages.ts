@@ -42,17 +42,21 @@ export function mountPages(root: HTMLElement): { dispose: () => void } {
           </div>
         </div>
       </div>
-      <div class="flex min-w-0 items-center">
+      <div class="flex min-w-0 items-start">
         <div class="category-tab min-w-0 flex-1">
           <svg class="category-bar block min-w-0 w-full self-center overflow-visible" preserveAspectRatio="none"></svg>
         </div>
         ${
           category.id === "comments"
-            ? `<button type="submit" form="comments-form" class="comments-invite">
-                <span class="comments-go-label">click here to comment</span>
-                <img class="comments-spin" src="/icons/spin.png" alt="" width="14" height="14" hidden />
-              </button>`
-            : `<p class="category-name m-0 min-w-0 shrink-0 overflow-hidden pl-2 text-[11px] leading-4 font-normal tracking-wide whitespace-nowrap group-hover/cat:max-w-0 group-hover/cat:pl-0 group-hover/cat:opacity-0${nameHide}">${category.name}</p>`
+            ? `<div class="category-label pl-2">
+                <button type="submit" form="comments-form" class="comments-invite">
+                  <span class="comments-go-label">click here to comment</span>
+                  <img class="comments-spin" src="/icons/spin.png" alt="" width="14" height="14" hidden />
+                </button>
+              </div>`
+            : `<div class="category-label min-w-0 shrink-0 overflow-hidden pl-2 group-hover/cat:max-w-0 group-hover/cat:pl-0 group-hover/cat:opacity-0${nameHide}">
+                <p class="category-name m-0 text-[11px] leading-4 font-normal tracking-wide whitespace-nowrap">${category.name}</p>
+              </div>`
         }
       </div>
     `;

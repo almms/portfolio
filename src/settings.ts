@@ -64,23 +64,6 @@ export const settings = {
       /** 0–1 texture size. Lower = blurrier. */
       textureScale: 0.1,
     },
-    /**
-     * Flamethrower pose. Degrees. The model’s barrel is +X.
-     * yaw 90 points the barrel away from the duck camera. pitch 18 tips the muzzle up a little.
-     * yaw -90 points the muzzle at the camera. pitch 90 points it up the page.
-     * mouseYaw leans it left and right. mousePitch tips it up and down.
-     * If an axis feels swapped, change order to "XYZ", "YXZ", "ZXY", or "ZYX".
-     */
-    flame: {
-      scale: 1.55,
-      pitch: 28,
-      yaw: 90,
-      roll: 30,
-      mousePitch: 12,
-      mouseYaw: 16,
-      deployPitch: 20,
-      order: "XYZ" as "XYZ" | "YXZ" | "ZXY" | "ZYX",
-    },
   },
 
   type: {
